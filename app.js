@@ -9,7 +9,130 @@ const quizzes={
 'route-quiz':{title:'指路前，先看清楚',q:[['康是美在哪兩個地點中間？',['牙醫診所和銀行','市場和麥當勞','銀行和健身房'],0,'依地圖，康是美在牙醫診所和銀行中間。'],['從環山路直走，過內湖路一段後是什麼路？',['基湖路','環山路','內湖路二段'],0,'依教材，過了內湖路一段就是基湖路。'],['依教師提供的對話，從二號出口出站後，往哪邊到康是美？',['往左邊走','往右邊走','不必離開出口'],0,'從二號出口出站，往左邊走。左右依出站後的面向判斷。'],['沒有聽清楚時，可以怎麼說？',['我不知道，再見。','不好意思，可以再說一次嗎？','你不能說話。'],1,'用禮貌的確認問題，能幫助我們聽懂路線。']]}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{}}
 function buildQuiz(id,config){const root=$(id);const header=document.createElement('div');header.className='quiz-header';const title=document.createElement('h3');title.textContent=config.title;header.append(title);root.append(header);const form=document.createElement('form');const grid=document.createElement('div');grid.className='quiz-grid';const feedback=[];config.q.forEach((q,i)=>{const fs=document.createElement('fieldset');fs.className='question';const legend=document.createElement('legend');legend.textContent=(i+1)+'．'+q[0];fs.append(legend);const options=document.createElement('div');options.className='options';q[1].forEach((value,j)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=value;b.dataset.index=j;b.setAttribute('aria-pressed',String(saved[id]?.[i]===j));b.onclick=()=>{if(!saved[id]||typeof saved[id]!=='object')saved[id]={};saved[id][i]=j;persist();options.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));f.hidden=true;result.textContent=''};options.append(b)});const f=document.createElement('p');f.className='feedback';f.hidden=true;f.setAttribute('aria-live','polite');feedback.push(f);fs.append(options,f);grid.append(fs)});const actions=document.createElement('div');actions.className='quiz-actions';const check=document.createElement('button');check.type='submit';check.className='button';check.textContent='核對答案';const retry=document.createElement('button');retry.type='button';retry.className='outline';retry.textContent='重做這一組';const result=document.createElement('p');result.className='quiz-result';result.setAttribute('role','status');retry.onclick=()=>{delete saved[id];persist();root.replaceChildren();buildQuiz(id,config)};form.onsubmit=e=>{e.preventDefault();let score=0;config.q.forEach((q,i)=>{const a=saved[id]?.[i],ok=a===q[2];if(ok)score++;feedback[i].hidden=false;feedback[i].className='feedback '+(ok?'correct':'incorrect');feedback[i].textContent=(ok?'✓ 正確。':a===undefined?'尚未作答。':'再看看。')+q[3]});result.textContent=score+'／'+config.q.length+' 題正確'};actions.append(check,retry,result);form.append(grid,actions);root.append(form)}Object.entries(quizzes).forEach(([id,c])=>buildQuiz(id,c));
-// Label coordinates correspond to the blank label boxes in the source image.
-const labels=[['時鐘',57.4,12.3],['白板',44.6,20.7],['窗戶',8,23.4],['公布欄',89.3,19.3],['老師的桌子',62.7,34.6],['美玲',20.8,39],['淑惠',12.2,65.3],['課本',23.5,65.4],['水杯',31,65.8],['走道',38.1,60.7],['走道',60.3,60.7],['書包',27.9,82.4],['書櫃',72.8,92.1]];labels.forEach(([s,x,y])=>{const n=document.createElement('span');n.className='overlay-label';n.textContent=s;n.style.left=x+'%';n.style.top=y+'%';$('label-overlay').append(n)});$('reveal-labels').onclick=()=>{const on=$('label-overlay').hidden;$('label-overlay').hidden=!on;$('reveal-labels').textContent=on?'隱藏參考標籤':'顯示參考標籤';$('reveal-labels').setAttribute('aria-pressed',String(on))};
+// Coordinates are the centers of the printed boxes in the classroom image.
+const labels = [
+  ['時鐘', 57.4, 12.3, 5.2], ['白板', 44.6, 20.9, 6],
+  ['窗戶', 8, 23.4, 5.8], ['公布欄', 89.3, 19.3, 8],
+  ['老師的桌子', 62.7, 34.6, 10.5], ['美玲', 20.8, 39, 5.2],
+  ['淑惠', 12.2, 65.3, 5.6], ['課本', 23.5, 65.4, 4.4],
+  ['水杯', 31, 65.8, 5], ['走道', 38.1, 60.7, 5.4],
+  ['走道', 60.3, 60.7, 5.4], ['書包', 27.9, 82.4, 5.5],
+  ['書櫃', 72.8, 92.1, 5.8]
+];
+const wordBank = $('classroom-word-bank');
+const targets = $('classroom-targets');
+const reference = $('label-overlay');
+const reveal = $('reveal-labels');
+const labelStatus = $('classroom-label-status');
+const resetLabels = $('reset-classroom-labels');
+let selectedWord = null;
+let filledLabels = 0;
+
+function selectWord(word) {
+  selectedWord?.setAttribute('aria-pressed', 'false');
+  selectedWord = word;
+  selectedWord?.setAttribute('aria-pressed', 'true');
+}
+
+function placeWord(word, target, answer, number) {
+  if (!word || word.disabled || target.disabled || !reference.hidden) return;
+  if (word.textContent !== answer) {
+    labelStatus.textContent = '「' + word.textContent + '」放錯位置了，再試一次。';
+    return;
+  }
+  selectWord(null);
+  word.disabled = true;
+  target.textContent = answer;
+  target.setAttribute('aria-label', '空格 ' + number + '，已填入' + answer);
+  target.disabled = true;
+  filledLabels += 1;
+  labelStatus.textContent = filledLabels === labels.length
+    ? '答對了！所有空格都填好了。'
+    : '答對了！已完成 ' + filledLabels + '／' + labels.length + ' 格。';
+  (wordBank.querySelector('button:not(:disabled)') || resetLabels).focus({preventScroll: true});
+}
+
+for (const index of [6, 1, 11, 3, 9, 7, 0, 12, 5, 4, 10, 8, 2]) {
+  const word = document.createElement('button');
+  word.type = 'button';
+  word.className = 'outline';
+  word.textContent = labels[index][0];
+  word.draggable = true;
+  word.setAttribute('aria-pressed', 'false');
+  word.addEventListener('click', () => {
+    selectWord(selectedWord === word ? null : word);
+    labelStatus.textContent = selectedWord ? '已選擇「' + word.textContent + '」，請點選圖中的空格。' : '';
+  });
+  word.addEventListener('dragstart', event => {
+    if (word.disabled || !reference.hidden) {
+      event.preventDefault();
+      return;
+    }
+    selectWord(word);
+    event.dataTransfer.setData('text/plain', word.textContent);
+    event.dataTransfer.effectAllowed = 'move';
+  });
+  wordBank.append(word);
+}
+
+labels.forEach(([answer, x, y, width], index) => {
+  const position = element => {
+    element.style.left = x + '%';
+    element.style.top = y + '%';
+  };
+  const solution = document.createElement('span');
+  solution.className = 'overlay-label';
+  solution.textContent = answer;
+  position(solution);
+  reference.append(solution);
+
+  const target = document.createElement('button');
+  const number = index + 1;
+  target.type = 'button';
+  target.className = 'overlay-label classroom-target';
+  target.style.width = width + '%';
+  target.setAttribute('aria-label', '空格 ' + number);
+  position(target);
+  target.addEventListener('click', () => {
+    if (selectedWord) placeWord(selectedWord, target, answer, number);
+    else labelStatus.textContent = '請先從圖片上方選一個詞語。';
+  });
+  target.addEventListener('dragover', event => {
+    if (selectedWord && !target.disabled) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    }
+  });
+  target.addEventListener('drop', event => {
+    event.preventDefault();
+    if (event.dataTransfer.getData('text/plain') === selectedWord?.textContent) {
+      placeWord(selectedWord, target, answer, number);
+    }
+  });
+  targets.append(target);
+});
+
+reveal.addEventListener('click', () => {
+  const showing = reference.hidden;
+  reference.hidden = !showing;
+  targets.hidden = showing;
+  wordBank.inert = showing;
+  selectWord(null);
+  reveal.textContent = showing ? '隱藏參考標籤' : '顯示參考標籤';
+  reveal.setAttribute('aria-pressed', String(showing));
+});
+
+resetLabels.addEventListener('click', () => {
+  if (!reference.hidden) reveal.click();
+  selectWord(null);
+  filledLabels = 0;
+  for (const word of wordBank.children) word.disabled = false;
+  Array.from(targets.children).forEach((target, index) => {
+    target.textContent = '';
+    target.disabled = false;
+    target.setAttribute('aria-label', '空格 ' + (index + 1));
+  });
+  labelStatus.textContent = '已清空，請重新填寫。';
+});
 const missions=[['請問從德明科大到西湖市場怎麼走？','沿著環山路一直往前走，到十字路口以後往左轉，經過麥當勞，再繼續往前走，市場就在你的左手邊。'],['請問從捷運站到康是美怎麼走？','從二號出口出站，往左邊走，康是美在牙醫診所和銀行中間。'],['請問基湖路在哪裡？','沿著環山路一直往前走，到十字路口以後過馬路，就是基湖路。'],['請問康是美在哪裡？','康是美在內湖路一段上，在牙醫診所和銀行中間。'],['請問銀行在哪裡？','銀行在康是美旁邊，在基湖路左側的內湖路一段上。']];missions.slice(0,3).forEach(([q,a],i)=>{const detail=document.createElement('details');detail.className='dialogue';const sum=document.createElement('summary');sum.textContent=q;const p=document.createElement('p');p.textContent=a;detail.append(sum,p);if(i===0)detail.open=true;$('dialogues').append(detail)});function mission(){const m=missions[Number($('mission').value)];$('mission-question').textContent=m[0];$('mission-answer').querySelector('p').textContent=m[1];$('mission-answer').open=false}$('mission').onchange=mission;$('next-mission').onclick=()=>{$('mission').value=String((Number($('mission').value)+1)%missions.length);mission()};mission();
 const dialog=$('image-dialog');document.querySelectorAll('[data-image]').forEach(b=>b.onclick=()=>{$('dialog-image').src=b.dataset.image;$('dialog-image').alt=b.dataset.caption;$('image-caption').textContent=b.dataset.caption;dialog.showModal()});$('close-image').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};$('projector').onclick=()=>{const on=document.body.classList.toggle('projector');$('projector').setAttribute('aria-pressed',String(on));$('projector').textContent=on?'一般模式':'投影模式'};
