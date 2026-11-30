@@ -57,20 +57,43 @@ for (const index of [6, 1, 11, 3, 9, 7, 0, 12, 5, 4, 10, 8, 2]) {
   word.type = 'button';
   word.className = 'outline';
   word.textContent = labels[index][0];
-  word.draggable = true;
   word.setAttribute('aria-pressed', 'false');
-  word.addEventListener('click', () => {
+  let dragged = false;
+  word.addEventListener('click', event => {
+    if (event.detail && dragged) return;
     selectWord(selectedWord === word ? null : word);
     labelStatus.textContent = selectedWord ? '已選擇「' + word.textContent + '」，請點選圖中的空格。' : '';
   });
-  word.addEventListener('dragstart', event => {
-    if (word.disabled || !reference.hidden) {
-      event.preventDefault();
-      return;
+  word.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || word.disabled || !reference.hidden) return;
+    dragged = false;
+    const { pointerId, clientX, clientY } = event;
+    let preview;
+    word.setPointerCapture(pointerId);
+    function move(event) {
+      if (!dragged && Math.hypot(event.clientX - clientX, event.clientY - clientY) < 6) return;
+      if (!preview) {
+        dragged = true;
+        selectWord(word);
+        preview = document.createElement('span');
+        preview.className = 'classroom-drag-preview';
+        preview.textContent = word.textContent;
+        document.body.append(preview);
+      }
+      preview.style.left = event.clientX + 'px';
+      preview.style.top = event.clientY + 'px';
     }
-    selectWord(word);
-    event.dataTransfer.setData('text/plain', word.textContent);
-    event.dataTransfer.effectAllowed = 'move';
+    function finish(event) {
+      word.removeEventListener('pointermove', move);
+      word.removeEventListener('lostpointercapture', finish);
+      word.removeEventListener('pointerup', finish);
+      preview?.remove();
+      if (event.type !== 'pointerup' || !dragged) return;
+      document.elementFromPoint(event.clientX, event.clientY)?.closest('.classroom-target:not(:disabled)')?.click();
+    }
+    word.addEventListener('pointermove', move);
+    word.addEventListener('pointerup', finish);
+    word.addEventListener('lostpointercapture', finish);
   });
   wordBank.append(word);
 }
@@ -96,18 +119,6 @@ labels.forEach(([answer, x, y, width], index) => {
   target.addEventListener('click', () => {
     if (selectedWord) placeWord(selectedWord, target, answer, number);
     else labelStatus.textContent = '請先從圖片上方選一個詞語。';
-  });
-  target.addEventListener('dragover', event => {
-    if (selectedWord && !target.disabled) {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-    }
-  });
-  target.addEventListener('drop', event => {
-    event.preventDefault();
-    if (event.dataTransfer.getData('text/plain') === selectedWord?.textContent) {
-      placeWord(selectedWord, target, answer, number);
-    }
   });
   targets.append(target);
 });
