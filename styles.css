@@ -68,3 +68,11 @@
 
 .classroom-word-bank .outline{touch-action:none;user-select:none}
 .classroom-drag-preview{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-120%);padding:5px 10px;border-radius:5px;background:#234e49;color:white;white-space:nowrap}
+
+/* Vocabulary illustrations */
+.word-pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem; margin-top: 1rem; }
+.word-pictures:empty { display: none; }
+.word-pictures figure { margin: 0; }
+.word-pictures img { display: block; width: 100%; max-width: 360px; height: auto; margin-inline: auto; border-radius: 10px; }
+.word-pictures figcaption { text-align: center; font-weight: 700; margin-top: .35rem; }
+.word-poster-download { display: inline-block; margin-top: .9rem; }
