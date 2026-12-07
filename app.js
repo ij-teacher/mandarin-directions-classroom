@@ -32,7 +32,7 @@ function renderWordPictures(terms) {
     const figure = document.createElement('figure');
     const image = document.createElement('img');
     const caption = document.createElement('figcaption');
-    image.src = 'assets/words/' + wordIllustrations[term] + '.png';
+    image.src = 'assets/words/' + wordIllustrations[term] + '.png?v=original-style';
     image.alt = '「' + term + '」示意圖';
     image.width = 360;
     image.height = 200;
