@@ -22,7 +22,99 @@ const quizzes={
 'classroom-quiz':{title:'把圖中的位置說出來',q:[['坐在「我」前面的是誰？',['淑惠','美玲','老師'],1,'座位由前往後是：美玲、我、淑惠。'],['教室後面有哪些家具？',['書櫃','白板','講桌'],0,'教室前面是白板，後面有書櫃。'],['時鐘在白板的哪裡？',['下面','後面','上方'],2,'時鐘掛在白板上方。'],['兩排桌子中間是什麼？',['走道','窗戶','公布欄'],0,'兩排桌子中間留著走道。']]},
 'route-quiz':{title:'指路前，先看清楚',q:[['康是美在哪兩個地點中間？',['牙醫診所和銀行','市場和麥當勞','銀行和健身房'],0,'依地圖，康是美在牙醫診所和銀行中間。'],['從環山路直走，過內湖路一段後是什麼路？',['基湖路','環山路','內湖路二段'],0,'依教材，過了內湖路一段就是基湖路。'],['依教師提供的對話，從二號出口出站後，往哪邊到康是美？',['往左邊走','往右邊走','不必離開出口'],0,'從二號出口出站，往左邊走。左右依出站後的面向判斷。'],['沒有聽清楚時，可以怎麼說？',['我不知道，再見。','不好意思，可以再說一次嗎？','你不能說話。'],1,'用禮貌的確認問題，能幫助我們聽懂路線。'],['從德明科大沿著環山路走到十字路口，要去西湖市場，該怎麼走？',['往右轉','直走過馬路','往左轉'],2,'在十字路口往左轉，再沿著內湖路一段走。'],['往西湖市場走，經過麥當勞後繼續直走，市場在哪一邊？',['右手邊','左手邊','正後方'],1,'經過麥當勞後繼續往前走，西湖市場就在左手邊。']]}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{}}
-function buildQuiz(id,config){const root=$(id);const header=document.createElement('div');header.className='quiz-header';const title=document.createElement('h3');title.textContent=config.title;header.append(title);root.append(header);const form=document.createElement('form');const grid=document.createElement('div');grid.className='quiz-grid';const feedback=[];config.q.forEach((q,i)=>{const fs=document.createElement('fieldset');fs.className='question';const legend=document.createElement('legend');legend.textContent=(i+1)+'．'+q[0];fs.append(legend);const options=document.createElement('div');options.className='options';q[1].forEach((value,j)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=value;b.dataset.index=j;b.setAttribute('aria-pressed',String(saved[id]?.[i]===j));b.onclick=()=>{if(!saved[id]||typeof saved[id]!=='object')saved[id]={};saved[id][i]=j;persist();options.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));f.hidden=true;result.textContent=''};options.append(b)});const f=document.createElement('p');f.className='feedback';f.hidden=true;f.setAttribute('aria-live','polite');feedback.push(f);fs.append(options,f);grid.append(fs)});const actions=document.createElement('div');actions.className='quiz-actions';const check=document.createElement('button');check.type='submit';check.className='button';check.textContent='核對答案';const retry=document.createElement('button');retry.type='button';retry.className='outline';retry.textContent='重做這一組';const result=document.createElement('p');result.className='quiz-result';result.setAttribute('role','status');retry.onclick=()=>{delete saved[id];persist();root.replaceChildren();buildQuiz(id,config)};form.onsubmit=e=>{e.preventDefault();let score=0;config.q.forEach((q,i)=>{const a=saved[id]?.[i],ok=a===q[2];if(ok)score++;feedback[i].hidden=false;feedback[i].className='feedback '+(ok?'correct':'incorrect');feedback[i].textContent=(ok?'✓ 正確。':a===undefined?'尚未作答。':'再看看。')+q[3]});result.textContent=score+'／'+config.q.length+' 題正確'};actions.append(check,retry,result);form.append(grid,actions);root.append(form)}Object.entries(quizzes).forEach(([id,c])=>buildQuiz(id,c));
+function shuffled(items) {
+  const copy = items.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Move the buttons, keeping the original option indices for scoring and saved work.
+function arrangeRouteChoices(grid, questions) {
+  const slots = shuffled(questions.map((q, i) => i % q[1].length));
+  grid.querySelectorAll('.options').forEach((row, i) => {
+    const buttons = Array.from(row.children);
+    const [answer] = buttons.splice(questions[i][2], 1);
+    const order = shuffled(buttons);
+    order.splice(slots[i], 0, answer);
+    row.replaceChildren(...order);
+  });
+}
+
+function buildSentences() {
+  const sentences = [
+    ['除了⋯還有⋯', ['臺北', '除了', '有臺北101，', '還有', '故宮博物院。']],
+    ['大開眼界', ['故宮的', '文物', '讓', '我', '大開眼界。']],
+    ['非⋯不可', ['到了阿里山，', '我', '非', '看日出', '不可。'], ['我到了阿里山，非看日出不可。']],
+    ['值得', ['臺南的', '古蹟', '很', '值得', '一看。']],
+    ['欣賞', ['我們', '在淡水河邊', '欣賞', '美麗的', '夕陽。'], ['在淡水河邊我們欣賞美麗的夕陽。']],
+    ['親自', ['我', '想', '親自', '去花蓮', '看看。'], ['我想去花蓮親自看看。']]
+  ];
+  const grid = document.querySelector('#taiwan-patterns .quiz-grid');
+  sentences.forEach(([title, parts, variants = []], index) => {
+    const card = document.createElement('article');
+    card.className = 'taiwan-word';
+    card.innerHTML = `<h4></h4>
+      <div class="options"></div>
+      <p class="built-sentence" aria-live="polite"></p>
+      <div class="sentence-actions">
+        <button type="button" class="outline">退一步</button>
+        <button type="button" class="outline">重來</button>
+      </div>
+      <details><summary>看例句</summary><p></p></details>`;
+    card.querySelector('h4').textContent = (index + 1) + '．' + title;
+    const bank = card.querySelector('.options');
+    const output = card.querySelector('.built-sentence');
+    const [undo, reset] = card.querySelectorAll('button');
+    const example = card.querySelector('details');
+    const target = parts.join('');
+    example.querySelector('p').textContent = target;
+    const chosen = [];
+    function update() {
+      const text = chosen.map(tile => tile.textContent).join('');
+      const complete = chosen.length === parts.length;
+      const correct = text === target || variants.includes(text);
+      output.textContent = text || '點選詞卡開始組句';
+      output.classList.toggle('empty', !text);
+      if (complete) output.textContent += correct ? ' ✓ 正確！' : '　再想想詞序。';
+      undo.disabled = !text;
+    }
+    function start() {
+      chosen.length = 0;
+      example.open = false;
+      bank.replaceChildren();
+      const order = shuffled(parts);
+      if (order.join('') === target) order.push(order.shift());
+      for (const part of order) {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'choice';
+        tile.textContent = part;
+        tile.onclick = () => {
+          chosen.push(tile);
+          tile.disabled = true;
+          update();
+        };
+        bank.append(tile);
+      }
+      update();
+    }
+    undo.onclick = () => {
+      chosen.pop().disabled = false;
+      update();
+    };
+    reset.onclick = start;
+    start();
+    grid.append(card);
+  });
+}
+buildSentences();
+
+function buildQuiz(id,config){const root=$(id);const header=document.createElement('div');header.className='quiz-header';const title=document.createElement('h3');title.textContent=config.title;header.append(title);root.append(header);const form=document.createElement('form');const grid=document.createElement('div');grid.className='quiz-grid';const feedback=[];config.q.forEach((q,i)=>{const fs=document.createElement('fieldset');fs.className='question';const legend=document.createElement('legend');legend.textContent=(i+1)+'．'+q[0];fs.append(legend);const options=document.createElement('div');options.className='options';q[1].forEach((value,j)=>{const b=document.createElement('button');b.type='button';b.className='choice';b.textContent=value;b.dataset.index=j;b.setAttribute('aria-pressed',String(saved[id]?.[i]===j));b.onclick=()=>{if(!saved[id]||typeof saved[id]!=='object')saved[id]={};saved[id][i]=j;persist();options.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));f.hidden=true;result.textContent=''};options.append(b)});const f=document.createElement('p');f.className='feedback';f.hidden=true;f.setAttribute('aria-live','polite');feedback.push(f);fs.append(options,f);grid.append(fs)});
+if(id==='route-quiz') arrangeRouteChoices(grid,config.q);
+const actions=document.createElement('div');actions.className='quiz-actions';const check=document.createElement('button');check.type='submit';check.className='button';check.textContent='核對答案';const retry=document.createElement('button');retry.type='button';retry.className='outline';retry.textContent='重做這一組';const result=document.createElement('p');result.className='quiz-result';result.setAttribute('role','status');retry.onclick=()=>{delete saved[id];persist();root.replaceChildren();buildQuiz(id,config)};form.onsubmit=e=>{e.preventDefault();let score=0;config.q.forEach((q,i)=>{const a=saved[id]?.[i],ok=a===q[2];if(ok)score++;feedback[i].hidden=false;feedback[i].className='feedback '+(ok?'correct':'incorrect');feedback[i].textContent=(ok?'✓ 正確。':a===undefined?'尚未作答。':'再看看。')+q[3]});result.textContent=score+'／'+config.q.length+' 題正確'};actions.append(check,retry,result);form.append(grid,actions);root.append(form)}Object.entries(quizzes).forEach(([id,c])=>buildQuiz(id,c));
 // Coordinates are the centers of the printed boxes in the classroom image.
 const labels = [
   ['時鐘', 57.4, 12.3, 5.2], ['白板', 44.6, 20.9, 6],

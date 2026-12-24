@@ -76,3 +76,11 @@
 .word-pictures img { display: block; width: 100%; max-width: 360px; height: auto; margin-inline: auto; border-radius: 10px; }
 .word-pictures figcaption { text-align: center; font-weight: 700; margin-top: .35rem; }
 .word-poster-download { display: inline-block; margin-top: .9rem; }
+
+#taiwan-patterns .choice{padding:7px 11px;min-height:44px}
+#taiwan-patterns .choice:disabled{background:var(--green);color:#627166;border-color:transparent}
+#taiwan-patterns .built-sentence{padding:10px 0;border-bottom:1px solid #afbeb0;font-size:18px;font-weight:500}
+#taiwan-patterns .empty{color:var(--muted);font-size:16px;font-weight:400}
+.sentence-actions{display:flex;gap:8px;margin:16px 0 10px}
+.sentence-actions button:disabled{opacity:.5}
+#taiwan-patterns summary{font-weight:500}
