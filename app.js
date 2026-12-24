@@ -20,13 +20,19 @@ const terms=['前面','後面','上方','左邊','右邊','上面','中間','旁
 const quizzes={
 'reading-quiz':{title:'讀完了，找找線索',q:[['華語教室在幾樓？',['一樓','二樓','三樓'],2,'短文第一句：教室在教學大樓的三樓。'],['書包放在哪裡？',['椅子下面','椅子上面','窗戶旁邊'],0,'椅子下面有書包。'],['教室右邊是什麼？',['窗戶','公布欄','書櫃'],1,'教室左邊有窗戶，右邊是公布欄。'],['同學朝哪裡走去？',['書櫃','窗戶','白板'],2,'同學穿過走道，朝白板走去。']]},
 'classroom-quiz':{title:'把圖中的位置說出來',q:[['坐在「我」前面的是誰？',['淑惠','美玲','老師'],1,'座位由前往後是：美玲、我、淑惠。'],['教室後面有哪些家具？',['書櫃','白板','講桌'],0,'教室前面是白板，後面有書櫃。'],['時鐘在白板的哪裡？',['下面','後面','上方'],2,'時鐘掛在白板上方。'],['兩排桌子中間是什麼？',['走道','窗戶','公布欄'],0,'兩排桌子中間留著走道。']]},
-'route-quiz':{title:'指路前，先看清楚',q:[['康是美在哪兩個地點中間？',['牙醫診所和銀行','市場和麥當勞','銀行和健身房'],0,'依地圖，康是美在牙醫診所和銀行中間。'],['從環山路直走，過內湖路一段後是什麼路？',['基湖路','環山路','內湖路二段'],0,'依教材，過了內湖路一段就是基湖路。'],['從二號出口出站後，往哪邊到康是美？',['往左邊走','往右邊走','不必離開出口'],0,'從二號出口出站，往左邊走。左右依出站後的面向判斷。'],['沒有聽清楚時，可以怎麼說？',['我不知道，再見。','不好意思，可以再說一次嗎？','你不能說話。'],1,'用禮貌的確認問題，能幫助我們聽懂路線。'],['從德明科大沿著環山路走到十字路口，要去西湖市場，該怎麼走？',['往右轉','直走過馬路','往左轉'],2,'在十字路口往左轉，再沿著內湖路一段走。'],['從德明科大沿著環山路走到十字路口，要去便利商店，該怎麼走？',['往右轉','往左轉','直走過馬路'],0,'在十字路口往右轉，沿著內湖路一段走，就會看到便利商店。']]}}
+'route-quiz':{title:'指路前，先看清楚',q:[['康是美在哪兩個地點中間？',['牙醫診所和銀行','市場和麥當勞','銀行和健身房'],0,'依地圖，康是美在牙醫診所和銀行中間。'],['從環山路直走，過內湖路一段後是什麼路？',['基湖路','環山路','內湖路二段'],0,'依教材，過了內湖路一段就是基湖路。'],['從二號出口出站後，往哪邊到康是美？',['往左邊走','往右邊走','不必離開出口'],0,'從二號出口出站，往左邊走。左右依出站後的面向判斷。'],['從德明科大沿著環山路走到十字路口，要去便利商店，該怎麼走？',['往右轉','往左轉','直走過馬路'],0,'在十字路口往右轉，沿著內湖路一段走，就會看到便利商店。'],['從德明科大沿著環山路走到十字路口，要去西湖市場，該怎麼走？',['往右轉','直走過馬路','往左轉'],2,'在十字路口往左轉，再沿著內湖路一段走。'],['沒有聽清楚時，可以怎麼說？',['我不知道，再見。','不好意思，可以再說一次嗎？','你不能說話。'],1,'用禮貌的確認問題，能幫助我們聽懂路線。']]}}
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(saved))}catch{}}
-// Discard only the old market question's saved choice.
-if (saved['route-quiz'] && saved.routeQuestion6 !== 'convenience-store') {
-  delete saved['route-quiz'][5];
+// Follow the questions when moving the store to #4 and clarification to #6.
+const routeAnswers = saved['route-quiz'];
+if (routeAnswers && saved.routeQuestion6 !== 'clarification') {
+  const clarification = routeAnswers[3];
+  const store = saved.routeQuestion6 === 'convenience-store' ? routeAnswers[5] : undefined;
+  delete routeAnswers[3];
+  delete routeAnswers[5];
+  if (store !== undefined) routeAnswers[3] = store;
+  if (clarification !== undefined) routeAnswers[5] = clarification;
 }
-saved.routeQuestion6 = 'convenience-store';
+saved.routeQuestion6 = 'clarification';
 
 function shuffled(items) {
   const copy = items.slice();
